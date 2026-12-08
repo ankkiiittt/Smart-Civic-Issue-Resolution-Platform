@@ -9,6 +9,8 @@ interface IssueCardProps {
   onSelect?: (id: number) => void;
   onDelete?: (id: number) => void;
   currentUsername?: string | null;
+  currentUserSub?: string | null;
+  currentUserRole?: string | null;
 }
 
 export const IssueCard: React.FC<IssueCardProps> = ({
@@ -17,7 +19,14 @@ export const IssueCard: React.FC<IssueCardProps> = ({
   onSelect,
   onDelete,
   currentUsername,
+  currentUserSub,
+  currentUserRole,
 }) => {
+  const isOwner = Boolean(
+    (currentUserSub && issue.reporterSub && currentUserSub === issue.reporterSub) ||
+      (currentUsername && currentUsername === issue.reporterUsername)
+  );
+  const canDelete = Boolean(onDelete && (isOwner || currentUserRole === 'ADMIN'));
   const getStatusLabel = (status: string) => {
     return status.replace('_', ' ');
   };
@@ -158,13 +167,13 @@ export const IssueCard: React.FC<IssueCardProps> = ({
             <span>{issue.upvotesCount} {issue.hasUpvoted ? 'Upvoted' : 'Upvote'}</span>
           </button>
 
-          {/* Delete Button */}
-          {currentUsername === issue.reporterUsername && onDelete && (
+          {/* Delete Button (owner via sub or ADMIN) */}
+          {canDelete && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 if (window.confirm('Are you sure you want to delete this report?')) {
-                  onDelete(issue.id);
+                  onDelete!(issue.id);
                 }
               }}
               className="btn btn-secondary"

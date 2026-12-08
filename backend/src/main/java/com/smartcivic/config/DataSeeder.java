@@ -12,7 +12,6 @@ import org.locationtech.jts.geom.PrecisionModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,20 +24,17 @@ public class DataSeeder implements CommandLineRunner {
     private final DepartmentRepository departmentRepository;
     private final CategoryRepository categoryRepository;
     private final OfficerProfileRepository officerProfileRepository;
-    private final PasswordEncoder passwordEncoder;
 
     private final GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
 
     public DataSeeder(UserRepository userRepository,
                       DepartmentRepository departmentRepository,
                       CategoryRepository categoryRepository,
-                      OfficerProfileRepository officerProfileRepository,
-                      PasswordEncoder passwordEncoder) {
+                      OfficerProfileRepository officerProfileRepository) {
         this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
         this.categoryRepository = categoryRepository;
         this.officerProfileRepository = officerProfileRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -75,11 +71,10 @@ public class DataSeeder implements CommandLineRunner {
         categoryRepository.save(pipeBurst);
         categoryRepository.save(illegalDumping);
 
-        // 3. Create Users
+        // 3. Create Users (passwords managed by Keycloak; bound via keycloak_sub on first login)
         User adminUser = User.builder()
                 .username("admin")
                 .email("admin@smartcivic.gov")
-                .passwordHash(passwordEncoder.encode("admin123"))
                 .role(UserRole.ADMIN)
                 .firstName("System")
                 .lastName("Administrator")
@@ -89,7 +84,6 @@ public class DataSeeder implements CommandLineRunner {
         User officerSanitation = User.builder()
                 .username("officer_sanitation")
                 .email("officer.sanitation@smartcivic.gov")
-                .passwordHash(passwordEncoder.encode("officer123"))
                 .role(UserRole.OFFICER)
                 .firstName("John")
                 .lastName("Sanitation")
@@ -99,7 +93,6 @@ public class DataSeeder implements CommandLineRunner {
         User officerWater = User.builder()
                 .username("officer_water")
                 .email("officer.water@smartcivic.gov")
-                .passwordHash(passwordEncoder.encode("officer123"))
                 .role(UserRole.OFFICER)
                 .firstName("Sarah")
                 .lastName("Hydrant")
@@ -109,8 +102,7 @@ public class DataSeeder implements CommandLineRunner {
         User citizenUser = User.builder()
                 .username("citizen_test")
                 .email("citizen@example.com")
-                .passwordHash(passwordEncoder.encode("citizen123"))
-                .role(UserRole.CITIZEN)
+                .role(UserRole.USER)
                 .firstName("Jane")
                 .lastName("Doe")
                 .phoneNumber("3333333333")
@@ -121,8 +113,7 @@ public class DataSeeder implements CommandLineRunner {
         userRepository.save(officerWater);
         userRepository.save(citizenUser);
 
-        // 4. Create Officer Profiles with service zone polygon coordinates (covering Manhattan and adjacent regions for testing)
-        // Closed loop ring (first and last coordinate are identical)
+        // 4. Create Officer Profiles with service zone polygon coordinates
         Coordinate[] zoneCoords1 = new Coordinate[] {
             new Coordinate(-74.05, 40.70),
             new Coordinate(-74.05, 40.85),

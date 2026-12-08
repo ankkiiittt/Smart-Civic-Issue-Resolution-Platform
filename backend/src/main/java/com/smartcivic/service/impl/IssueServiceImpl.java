@@ -65,8 +65,7 @@ public class IssueServiceImpl implements IssueService {
     @Override
     @Transactional
     public IssueResponse reportIssue(IssueRequest request, List<MultipartFile> photos, String username) {
-        User reporter = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User reporter = findUserByPrincipal(username);
 
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
@@ -150,10 +149,7 @@ public class IssueServiceImpl implements IssueService {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Issue not found"));
 
-        User currentUser = null;
-        if (currentUsername != null) {
-            currentUser = userRepository.findByUsername(currentUsername).orElse(null);
-        }
+        User currentUser = findOptionalUserByPrincipal(currentUsername);
 
         boolean hasUpvoted = false;
         if (currentUser != null) {
@@ -181,7 +177,7 @@ public class IssueServiceImpl implements IssueService {
             issues = issueRepository.findAll(pageable);
         }
 
-        User currentUser = currentUsername != null ? userRepository.findByUsername(currentUsername).orElse(null) : null;
+        User currentUser = findOptionalUserByPrincipal(currentUsername);
 
         return issues.map(issue -> {
             boolean hasUpvoted = currentUser != null && issueUpvoteRepository.existsByIssueIdAndUserId(issue.getId(), currentUser.getId());
@@ -197,7 +193,7 @@ public class IssueServiceImpl implements IssueService {
         center.setSRID(4326);
 
         List<Issue> issues = issueRepository.findNearbyIssues(center, radiusInMeters);
-        User currentUser = currentUsername != null ? userRepository.findByUsername(currentUsername).orElse(null) : null;
+        User currentUser = findOptionalUserByPrincipal(currentUsername);
 
         return issues.stream().map(issue -> {
             boolean hasUpvoted = currentUser != null && issueUpvoteRepository.existsByIssueIdAndUserId(issue.getId(), currentUser.getId());
@@ -212,8 +208,7 @@ public class IssueServiceImpl implements IssueService {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Issue not found"));
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = findUserByPrincipal(username);
 
         if (issueUpvoteRepository.existsByIssueIdAndUserId(issue.getId(), user.getId())) {
             throw new BadRequestException("You have already upvoted this issue");
@@ -233,8 +228,7 @@ public class IssueServiceImpl implements IssueService {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Issue not found"));
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = findUserByPrincipal(username);
 
         IssueUpvote upvote = issueUpvoteRepository.findByIssueIdAndUserId(issue.getId(), user.getId())
                 .orElseThrow(() -> new BadRequestException("You have not upvoted this issue"));
@@ -248,8 +242,7 @@ public class IssueServiceImpl implements IssueService {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Issue not found"));
 
-        User officer = userRepository.findByUsername(officerUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User officer = findUserByPrincipal(officerUsername);
 
         // Validate authority: officer must be assigned or be admin
         if (officer.getRole() != UserRole.ADMIN && officer.getRole() != UserRole.OFFICER) {
@@ -303,11 +296,10 @@ public class IssueServiceImpl implements IssueService {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Issue not found"));
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = findUserByPrincipal(username);
 
-        // Only the reporter or an ADMIN can delete the issue
-        if (!issue.getReporter().getUsername().equals(username) && user.getRole() != UserRole.ADMIN) {
+        // Only the reporter (matched via Keycloak sub / User ID) or an ADMIN can delete the issue
+        if (!issue.getReporter().getId().equals(user.getId()) && user.getRole() != UserRole.ADMIN) {
             throw new BadRequestException("You do not have permission to delete this issue");
         }
 
@@ -336,8 +328,7 @@ public class IssueServiceImpl implements IssueService {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Issue not found"));
 
-        User admin = userRepository.findByUsername(adminUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User admin = findUserByPrincipal(adminUsername);
 
         if (admin.getRole() != UserRole.ADMIN) {
             throw new BadRequestException("Only administrators can assign or reassign issues");
@@ -427,6 +418,7 @@ public class IssueServiceImpl implements IssueService {
                 .addressDescription(issue.getAddressDescription())
                 .reporterId(issue.getReporter().getId())
                 .reporterUsername(issue.getReporter().getUsername())
+                .reporterSub(issue.getReporter().getKeycloakSub())
                 .assignedOfficerId(assignedId)
                 .assignedOfficerUsername(assignedUsername)
                 .createdAt(issue.getCreatedAt())
@@ -438,5 +430,20 @@ public class IssueServiceImpl implements IssueService {
                 .hasUpvoted(hasUpvoted)
                 .photos(photoDtos)
                 .build();
+    }
+
+    private User findUserByPrincipal(String principal) {
+        return userRepository.findByKeycloakSub(principal)
+                .or(() -> userRepository.findByUsername(principal))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+
+    private User findOptionalUserByPrincipal(String principal) {
+        if (principal == null) {
+            return null;
+        }
+        return userRepository.findByKeycloakSub(principal)
+                .or(() -> userRepository.findByUsername(principal))
+                .orElse(null);
     }
 }

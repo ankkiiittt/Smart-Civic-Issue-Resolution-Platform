@@ -1,37 +1,29 @@
 package com.smartcivic.controller;
 
 import com.smartcivic.dto.ApiResponse;
-import com.smartcivic.dto.AuthResponse;
-import com.smartcivic.dto.LoginRequest;
-import com.smartcivic.dto.RegisterRequest;
 import com.smartcivic.dto.UserResponse;
-import com.smartcivic.service.AuthService;
-import jakarta.validation.Valid;
+import com.smartcivic.entity.User;
+import com.smartcivic.exception.ResourceNotFoundException;
+import com.smartcivic.repository.UserRepository;
+import com.smartcivic.service.UserSyncService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthService authService;
+    private final UserSyncService userSyncService;
+    private final UserRepository userRepository;
 
-    public AuthController(AuthService authService) {
-        this.authService = authService;
-    }
-
-    @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.register(request);
-        return new ResponseEntity<>(ApiResponse.success(response), HttpStatus.CREATED);
-    }
-
-    @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.login(request);
-        return ResponseEntity.ok(ApiResponse.success(response));
+    public AuthController(UserSyncService userSyncService, UserRepository userRepository) {
+        this.userSyncService = userSyncService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/me")
@@ -40,7 +32,16 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Not authenticated"));
         }
-        UserResponse response = authService.getProfile(authentication.getName());
-        return ResponseEntity.ok(ApiResponse.success(response));
+
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            User syncedUser = userSyncService.resolveOrProvisionUser(jwt);
+            return ResponseEntity.ok(ApiResponse.success(userSyncService.toUserResponse(syncedUser)));
+        }
+
+        User user = userRepository.findByKeycloakSub(authentication.getName())
+                .or(() -> userRepository.findByUsername(authentication.getName()))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        return ResponseEntity.ok(ApiResponse.success(userSyncService.toUserResponse(user)));
     }
 }

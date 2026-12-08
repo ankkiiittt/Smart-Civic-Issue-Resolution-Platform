@@ -4,120 +4,112 @@ A modern, full-stack spatial web application designed to empower citizens to rep
 
 ---
 
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    User["Citizen / Officer / Admin Browser"]
+    FE["Frontend SPA (React + Vite + Nginx :3000)"]
+    KC["Keycloak OIDC Server (:8180 / realm: civic)"]
+    BE["Spring Boot 3 Resource Server (:8080)"]
+    DB["PostgreSQL + PostGIS (:5432)"]
+
+    User -->|"1. Opens App"| FE
+    FE -->|"2. Authorization Code + PKCE"| KC
+    KC -->|"3. Access & Refresh JWTs"| FE
+    FE -->|"4. REST (Bearer JWT) & STOMP WS (CONNECT Header)"| BE
+    BE -.->|"5. Fetches JWKS & validates iss / roles"| KC
+    BE -->|"6. Spatial Queries (ST_Contains, ST_DWithin)"| DB
+```
+
+### 🔐 OAuth2 / OIDC Authentication Flow
+1. **Authorization Code + PKCE**: The React SPA (`civic-frontend` public client) uses `keycloak-js` with `S256` PKCE to redirect unauthenticated users to Keycloak's `civic` realm.
+2. **Token Issuance & Refresh**: Keycloak issues short-lived signed JWT access tokens containing `sub` and `realm_access.roles` (`USER`, `OFFICER`, `ADMIN`). The frontend proactively refreshes tokens before expiry and attaches `Authorization: Bearer <token>` to every REST call and STOMP `CONNECT` frame.
+3. **Stateless Resource Server Validation**: Spring Security validates the JWT signature against Keycloak's JWKS endpoint, maps `realm_access.roles` to `ROLE_*` authorities via `KeycloakJwtAuthenticationConverter`, enforces RBAC via `SecurityFilterChain` + `@PreAuthorize`, and syncs issue ownership to the token's `sub` claim.
+
+---
+
 ## 🚀 Key Features
 
 ### 1. Citizen Dashboard
-*   **Interactive Spatial Mapping**: Interactive Map integration for selecting precise geolocation coordinates.
+*   **Interactive Spatial Mapping**: Reusable Leaflet map component (`IssueMap.tsx`) for inspecting incidents and selecting coordinates.
 *   **Incident Reports**: Report issues with titles, categories, detailed descriptions, and image uploads.
-*   **Upvoting System**: Community upvotes to prioritize urgent issues in local neighborhoods.
-*   **Incident Management**: Citizens can delete their own reported incidents. The system safely cascades and cleans up associated photos, upvotes, and history logs from the database.
+*   **Upvoting & Ownership**: Community upvoting and `sub`-verified delete permissions for issue reporters.
 
-### 2. Municipal Officer Workspace
-*   **Automatic Zone-Based Assignment**: System routes reported incidents to officers based on whether the geolocation coordinates fall within their department's spatial service zone using PostGIS `ST_Contains` spatial queries.
-*   **Incident Lifecycle Management**: Transitions incident status through `REPORTED` ➔ `ACKNOWLEDGED` ➔ `IN_PROGRESS` ➔ `RESOLVED`.
-*   **Auditing and Comments**: Update work progress comments and attach resolution evidence images.
+### 2. Municipal Officer & Admin Workspace
+*   **Automatic Zone-Based Assignment**: Routes reported incidents to officers using PostGIS `ST_Contains` spatial polygon queries.
+*   **Incident Lifecycle Management**: Transitions incident status through `REPORTED` ➔ `ACKNOWLEDGED` ➔ `IN_PROGRESS` ➔ `RESOLVED` with audit logs and resolution photo evidence.
+*   **Manual Reassignment & Analytics**: Admins can assign/reassign any issue and view SLA compliance and resolution metrics.
 
-### 3. Core Automation & Services
-*   **SLA Deadline Tracking**: Automatically computes resolution deadlines based on incident category SLAs, flagging tickets that are overdue.
-*   **Real-time WebSocket Notifications**: Pushes real-time alerts to logged-in users whenever ticket status changes or SLA deadlines breach.
-*   **Interactive API Documentation**: Embedded Swagger UI/OpenAPI definitions for exploring and testing API endpoints.
+### 3. Core Automation & Real-Time Services
+*   **SLA Deadline Tracking**: `@Scheduled` cron worker flags overdue issues, escalates priority to `CRITICAL`, and writes audit logs.
+*   **Authenticated STOMP WebSockets**: Validates JWTs on STOMP `CONNECT` frames before broadcasting real-time ticket updates and SLA escalation alerts.
 
 ---
 
 ## 🛠️ Technology Stack
 
-### Backend
-*   **Core**: Java 17 + Spring Boot 3.x
-*   **Database**: PostgreSQL + PostGIS (Spatial extension)
-*   **Security**: Spring Security + JWT Authentication
-*   **Communication**: Spring WebSocket + STOMP Messaging
-*   **Documentation**: Springdoc OpenAPI (Swagger UI)
-
-### Frontend
-*   **Core**: React + TypeScript
-*   **Build Tool**: Vite
-*   **Mapping**: Leaflet + React-Leaflet
-*   **Icons**: Lucide React
-*   **Styling**: Modern, premium CSS styling with dark glassmorphism layout
+*   **Backend**: Java 17, Spring Boot 3.3, Spring Security OAuth2 Resource Server, Spring WebSocket (STOMP + SockJS), Hibernate Spatial + JTS, Springdoc OpenAPI
+*   **Database**: PostgreSQL 15 + PostGIS 3.3
+*   **Identity Provider**: Keycloak (realm `civic`, Authorization Code + PKCE)
+*   **Frontend**: React 19, TypeScript, Vite, `keycloak-js`, `@stomp/stompjs`, Leaflet, Nginx
+*   **Containers**: Multi-stage Dockerfiles + Docker Compose
 
 ---
 
-## ⚙️ Prerequisites & Setup
+## 🐳 Quick Start with Docker Compose
 
-Ensure the following tools are installed on your machine:
-*   **Java Development Kit (JDK)**: Version 17 or higher
-*   **Node.js**: Version 18+ & npm
-*   **PostgreSQL**: Version 13+ with **PostGIS** extension enabled
-*   **VS Code** (Optional, but recommended)
+### 1. Configure Environment Variables
+Copy the example environment file and replace placeholder passwords before running:
+```bash
+cp .env.example .env
+```
+
+### 2. Build & Launch the Entire Stack
+```bash
+docker compose up --build
+```
+*(Wait until all service healthchecks pass: `postgres` → `keycloak` → `backend` → `frontend`.)*
+
+### 3. Service URLs & Ports
+
+| Service | URL / Port | Notes |
+| :--- | :--- | :--- |
+| **Frontend (React + Nginx)** | [http://localhost:3000](http://localhost:3000) | Main application UI |
+| **Backend API** | [http://localhost:8080/api/issues](http://localhost:8080/api/issues) | Spring Boot OAuth2 Resource Server |
+| **Backend Healthcheck** | [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) | Actuator health endpoint |
+| **Swagger UI** | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) | OpenAPI documentation |
+| **Keycloak** | [http://localhost:8180](http://localhost:8180) | OIDC provider (Realm: `civic`, Client: `civic-frontend`) |
+| **PostgreSQL + PostGIS** | `localhost:5432` | Spatial database (`smart_civic`) |
 
 ---
 
-## 🛠️ Installation & Execution Guide
+## 👥 Demo Users (Keycloak `civic` Realm)
 
-### 1. Database Configuration
-1. Start your local PostgreSQL server.
-2. Create a database named `smart_civic`:
-   ```sql
-   CREATE DATABASE smart_civic;
-   ```
-3. Enable the PostGIS extension in the database:
-   ```sql
-   \c smart_civic;
-   CREATE EXTENSION postgis;
-   ```
-4. Verify/update your connection details in `backend/src/main/resources/application.yml`:
-   ```yaml
-   spring:
-     datasource:
-       url: jdbc:postgresql://localhost:5432/smart_civic
-       username: postgres
-       password: <your_postgres_password>
-   ```
+Seeded automatically on startup via [`keycloak/realm-export.json`](keycloak/realm-export.json):
 
-### 2. Running the Backend
-1. Open a terminal and navigate to the `backend` folder:
+| Role | Username | Password | Capabilities |
+| :--- | :--- | :--- | :--- |
+| **`USER`** | `citizen_test` | `citizen123` | Report issues, upvote, delete own reported issues |
+| **`OFFICER`** | `officer_sanitation` | `officer123` | Access Officer Portal & Analytics, update issue statuses |
+| **`ADMIN`** | `admin` | `admin123` | Full access: assign/reassign officers, delete any issue, view Analytics |
+
+---
+
+## 💻 Local Development (Without Docker)
+
+1. Start PostgreSQL + PostGIS (`smart_civic`) and Keycloak (importing `keycloak/realm-export.json` on port `8180`).
+2. **Backend**:
    ```bash
    cd backend
+   ./maven/bin/mvn.cmd test
+   ./maven/bin/mvn.cmd spring-boot:run
    ```
-2. Build and package the Spring Boot application (skipping tests):
-   ```bash
-   & ".\maven\bin\mvn.cmd" clean package -DskipTests
-   ```
-3. Run the Spring Boot application:
-   ```bash
-   & ".\maven\bin\mvn.cmd" spring-boot:run
-   ```
-   *The backend server will start on port `8080` and seed default categories, departments, and testing user profiles automatically.*
-
-### 3. Running the Frontend
-1. Open a new terminal and navigate to the `frontend` folder:
+3. **Frontend**:
    ```bash
    cd frontend
-   ```
-2. Install the required Node dependencies:
-   ```bash
+   cp .env.example .env
    npm install
-   ```
-3. Launch the Vite development server:
-   ```bash
    npm run dev
    ```
-4. Open your browser and navigate to `http://localhost:5173/`.
-
----
-
-## 👥 Seeded User Accounts (For Testing)
-
-| Role | Username | Password | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` | Access full system metrics & audit logs |
-| **Citizen** | `citizen_test` | `citizen123` | Report new incidents, upvote, delete own reports |
-| **Officer (Sanitation)** | `officer_sanitation` | `officer123` | Manage issues falling in Sanitation zones |
-| **Officer (Water)** | `officer_water` | `officer123` | Manage issues falling in Water service zones |
-
----
-
-## 📄 API Documentation
-Once the backend is running, the interactive Swagger documentation is accessible at:
-*   **Swagger UI**: [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
-*   **API Specs**: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+   Open [http://localhost:5173](http://localhost:5173).

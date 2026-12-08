@@ -3,8 +3,9 @@ import { api } from '../services/api';
 import type { Issue, Category, User, OfficerSummary } from '../services/api';
 import { IssueMap } from '../components/IssueMap';
 import { IssueCard } from '../components/IssueCard';
-import { MapPin, Plus, Search, Filter, Compass, Image as ImageIcon, X, AlertCircle, ThumbsUp, UserPlus, UserCheck } from 'lucide-react';
+import { MapPin, Plus, Search, Filter, Compass, Image as ImageIcon, X, AlertCircle, ThumbsUp, UserPlus, LogIn } from 'lucide-react';
 import { getPhotoUrl } from '../config';
+import { loginWithKeycloak } from '../auth/keycloak';
 
 interface DashboardProps {
   user: User | null;
@@ -290,9 +291,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ user }) => {
             <span>Report Civic Issue</span>
           </button>
         ) : (
-          <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-            Sign in to start reporting issues.
-          </p>
+          <button
+            onClick={() => loginWithKeycloak()}
+            className="btn btn-primary"
+            style={{ padding: '10px 20px', fontSize: '14px', gap: '6px' }}
+          >
+            <LogIn size={16} />
+            <span>Sign in to report issues</span>
+          </button>
         )}
       </div>
 
@@ -400,10 +406,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ user }) => {
                 <IssueCard
                   key={issue.id}
                   issue={issue}
-                  onUpvoteToggle={handleUpvoteToggle}
+                  onUpvoteToggle={user ? handleUpvoteToggle : undefined}
                   onSelect={setSelectedIssueId}
                   onDelete={handleDeleteIssue}
                   currentUsername={user?.username}
+                  currentUserSub={user?.sub}
+                  currentUserRole={user?.role}
                 />
               ))
             )}
@@ -726,7 +734,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ user }) => {
               {/* Upvote Toggle & Delete Button */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
                 <button
-                  onClick={() => handleUpvoteToggle(selectedIssue.id, selectedIssue.hasUpvoted)}
+                  onClick={() => user && handleUpvoteToggle(selectedIssue.id, selectedIssue.hasUpvoted)}
+                  disabled={!user}
                   className={`btn ${selectedIssue.hasUpvoted ? 'btn-primary' : 'btn-secondary'}`}
                   style={{ padding: '8px 16px', borderRadius: 'var(--radius-sm)' }}
                 >
@@ -734,7 +743,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user }) => {
                   <span>{selectedIssue.upvotesCount} Upvotes</span>
                 </button>
 
-                {user?.username === selectedIssue.reporterUsername && (
+                {user && ((user.sub && selectedIssue.reporterSub ? user.sub === selectedIssue.reporterSub : user.username === selectedIssue.reporterUsername) || user.role === 'ADMIN') && (
                   <button
                     onClick={() => {
                       if (window.confirm('Are you sure you want to delete this report?')) {

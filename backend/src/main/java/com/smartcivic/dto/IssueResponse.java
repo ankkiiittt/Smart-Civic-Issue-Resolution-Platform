@@ -16,6 +16,7 @@ public class IssueResponse {
     private String addressDescription;
     private Long reporterId;
     private String reporterUsername;
+    private String reporterSub;
     private Long assignedOfficerId;
     private String assignedOfficerUsername;
     private LocalDateTime createdAt;
@@ -47,7 +48,7 @@ public class IssueResponse {
 
     public IssueResponse() {}
 
-    public IssueResponse(Long id, String title, String description, Long categoryId, String categoryName, String status, String priority, Double latitude, Double longitude, String addressDescription, Long reporterId, String reporterUsername, Long assignedOfficerId, String assignedOfficerUsername, LocalDateTime createdAt, LocalDateTime updatedAt, LocalDateTime slaDeadline, LocalDateTime resolvedAt, boolean isEscalated, long upvotesCount, boolean hasUpvoted, List<PhotoDto> photos) {
+    public IssueResponse(Long id, String title, String description, Long categoryId, String categoryName, String status, String priority, Double latitude, Double longitude, String addressDescription, Long reporterId, String reporterUsername, String reporterSub, Long assignedOfficerId, String assignedOfficerUsername, LocalDateTime createdAt, LocalDateTime updatedAt, LocalDateTime slaDeadline, LocalDateTime resolvedAt, boolean isEscalated, long upvotesCount, boolean hasUpvoted, List<PhotoDto> photos) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -60,6 +61,7 @@ public class IssueResponse {
         this.addressDescription = addressDescription;
         this.reporterId = reporterId;
         this.reporterUsername = reporterUsername;
+        this.reporterSub = reporterSub;
         this.assignedOfficerId = assignedOfficerId;
         this.assignedOfficerUsername = assignedOfficerUsername;
         this.createdAt = createdAt;
@@ -109,6 +111,9 @@ public class IssueResponse {
     public String getReporterUsername() { return reporterUsername; }
     public void setReporterUsername(String reporterUsername) { this.reporterUsername = reporterUsername; }
 
+    public String getReporterSub() { return reporterSub; }
+    public void setReporterSub(String reporterSub) { this.reporterSub = reporterSub; }
+
     public Long getAssignedOfficerId() { return assignedOfficerId; }
     public void setAssignedOfficerId(Long assignedOfficerId) { this.assignedOfficerId = assignedOfficerId; }
 
@@ -156,6 +161,7 @@ public class IssueResponse {
         private String addressDescription;
         private Long reporterId;
         private String reporterUsername;
+        private String reporterSub;
         private Long assignedOfficerId;
         private String assignedOfficerUsername;
         private LocalDateTime createdAt;
@@ -181,6 +187,7 @@ public class IssueResponse {
         public IssueResponseBuilder addressDescription(String addressDescription) { this.addressDescription = addressDescription; return this; }
         public IssueResponseBuilder reporterId(Long reporterId) { this.reporterId = reporterId; return this; }
         public IssueResponseBuilder reporterUsername(String reporterUsername) { this.reporterUsername = reporterUsername; return this; }
+        public IssueResponseBuilder reporterSub(String reporterSub) { this.reporterSub = reporterSub; return this; }
         public IssueResponseBuilder assignedOfficerId(Long assignedOfficerId) { this.assignedOfficerId = assignedOfficerId; return this; }
         public IssueResponseBuilder assignedOfficerUsername(String assignedOfficerUsername) { this.assignedOfficerUsername = assignedOfficerUsername; return this; }
         public IssueResponseBuilder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
@@ -193,7 +200,7 @@ public class IssueResponse {
         public IssueResponseBuilder photos(List<PhotoDto> photos) { this.photos = photos; return this; }
 
         public IssueResponse build() {
-            return new IssueResponse(id, title, description, categoryId, categoryName, status, priority, latitude, longitude, addressDescription, reporterId, reporterUsername, assignedOfficerId, assignedOfficerUsername, createdAt, updatedAt, slaDeadline, resolvedAt, isEscalated, upvotesCount, hasUpvoted, photos);
+            return new IssueResponse(id, title, description, categoryId, categoryName, status, priority, latitude, longitude, addressDescription, reporterId, reporterUsername, reporterSub, assignedOfficerId, assignedOfficerUsername, createdAt, updatedAt, slaDeadline, resolvedAt, isEscalated, upvotesCount, hasUpvoted, photos);
         }
     }
 }

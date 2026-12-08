@@ -1,6 +1,7 @@
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { WS_BROKER_URL, SOCKJS_URL } from '../config';
+import { getValidToken } from '../auth/keycloak';
 
 export interface WsMessage {
   issueId: number;
@@ -14,11 +15,18 @@ export function connectWebSocket(
   onEscalation: (msg: WsMessage) => void
 ) {
   const client = new Client({
-    // Standard WS URL (wss:// in production, ws:// in local dev)
     brokerURL: WS_BROKER_URL,
     reconnectDelay: 5000,
     heartbeatIncoming: 4000,
     heartbeatOutgoing: 4000,
+    beforeConnect: async () => {
+      const token = await getValidToken();
+      if (token) {
+        client.connectHeaders = {
+          Authorization: `Bearer ${token}`,
+        };
+      }
+    },
   });
 
   // Fallback SockJS factory for older environment compatibility

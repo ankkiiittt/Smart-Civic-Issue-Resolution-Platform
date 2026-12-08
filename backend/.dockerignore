@@ -1,0 +1,9 @@
+target/
+.mvn/
+maven/
+*.log
+*.iml
+.idea/
+.vscode/
+uploads/
+.git/

@@ -1,6 +1,4 @@
-// Configuration for backend server URLs
-// Reads environment variables when deployed (e.g. on Netlify), with localhost fallback for local development.
-
+// Configuration for backend server and Keycloak OIDC URLs
 const rawServerUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 // Strip any trailing slashes from the server URL
@@ -21,6 +19,11 @@ export const WS_BROKER_URL = (() => {
 
 // SockJS fallback endpoint (uses standard HTTP/HTTPS protocol)
 export const SOCKJS_URL = `${SERVER_URL}/ws`;
+
+// Keycloak Configuration (Authorization Code + PKCE)
+export const KEYCLOAK_URL = (import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8180').replace(/\/+$/, '');
+export const KEYCLOAK_REALM = import.meta.env.VITE_KEYCLOAK_REALM || 'civic';
+export const KEYCLOAK_CLIENT_ID = import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'civic-frontend';
 
 // Helper function to resolve photo and static resource URLs safely
 export function getPhotoUrl(photoUrl: string | undefined | null): string {

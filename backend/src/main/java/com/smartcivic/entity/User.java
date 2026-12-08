@@ -11,13 +11,16 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "keycloak_sub", unique = true, length = 100)
+    private String keycloakSub;
+
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -53,8 +56,9 @@ public class User {
     // Constructors
     public User() {}
 
-    public User(Long id, String username, String email, String passwordHash, UserRole role, String firstName, String lastName, String phoneNumber, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public User(Long id, String keycloakSub, String username, String email, String passwordHash, UserRole role, String firstName, String lastName, String phoneNumber, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
+        this.keycloakSub = keycloakSub;
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
@@ -69,6 +73,9 @@ public class User {
     // Getters and Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getKeycloakSub() { return keycloakSub; }
+    public void setKeycloakSub(String keycloakSub) { this.keycloakSub = keycloakSub; }
 
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
@@ -104,6 +111,7 @@ public class User {
 
     public static class UserBuilder {
         private Long id;
+        private String keycloakSub;
         private String username;
         private String email;
         private String passwordHash;
@@ -117,6 +125,7 @@ public class User {
         UserBuilder() {}
 
         public UserBuilder id(Long id) { this.id = id; return this; }
+        public UserBuilder keycloakSub(String keycloakSub) { this.keycloakSub = keycloakSub; return this; }
         public UserBuilder username(String username) { this.username = username; return this; }
         public UserBuilder email(String email) { this.email = email; return this; }
         public UserBuilder passwordHash(String passwordHash) { this.passwordHash = passwordHash; return this; }
@@ -128,7 +137,7 @@ public class User {
         public UserBuilder updatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; return this; }
 
         public User build() {
-            return new User(id, username, email, passwordHash, role, firstName, lastName, phoneNumber, createdAt, updatedAt);
+            return new User(id, keycloakSub, username, email, passwordHash, role, firstName, lastName, phoneNumber, createdAt, updatedAt);
         }
     }
 }

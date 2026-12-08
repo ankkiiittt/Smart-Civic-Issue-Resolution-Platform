@@ -6,3 +6,8 @@ frontend/node_modules/
 *.log
 .idea/
 .vscode/
+.env
+.env.local
+uploads/
+backend/uploads/
+.tools/

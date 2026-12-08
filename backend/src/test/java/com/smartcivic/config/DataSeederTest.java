@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -33,9 +32,6 @@ public class DataSeederTest {
     @Mock
     private OfficerProfileRepository officerProfileRepository;
 
-    @Mock
-    private PasswordEncoder passwordEncoder;
-
     @InjectMocks
     private DataSeeder dataSeeder;
 
@@ -54,9 +50,7 @@ public class DataSeederTest {
     @Test
     void run_DatabaseEmpty_PerformsSeeding() {
         when(userRepository.count()).thenReturn(0L);
-        when(passwordEncoder.encode(anyString())).thenReturn("hashed_password");
-        
-        // Mock save calls to return the object passed
+
         when(departmentRepository.save(any(Department.class))).thenAnswer(i -> i.getArguments()[0]);
         when(categoryRepository.save(any(Category.class))).thenAnswer(i -> i.getArguments()[0]);
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArguments()[0]);

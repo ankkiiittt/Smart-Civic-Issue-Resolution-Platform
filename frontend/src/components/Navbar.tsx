@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { User } from '../services/api';
-import { Bell, LogOut, MapPin, BarChart3, ShieldAlert, User as UserIcon } from 'lucide-react';
+import { registerWithKeycloak } from '../auth/keycloak';
+import { Bell, LogIn, LogOut, MapPin, BarChart3, ShieldAlert, User as UserIcon } from 'lucide-react';
 
 interface NavbarProps {
   user: User | null;
+  onLogin: () => void;
   onLogout: () => void;
   notifications: string[];
   clearNotifications: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, clearNotifications }) => {
-  const navigate = useNavigate();
+export const Navbar: React.FC<NavbarProps> = ({ user, onLogin, onLogout, notifications, clearNotifications }) => {
   const location = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -20,7 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
   return (
     <nav className="glass-panel" style={{ padding: '16px 24px', borderRadius: '0 0 var(--radius-md) var(--radius-md)', marginBottom: '24px' }}>
       <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 0 }}>
-        
+
         {/* Brand Logo */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 700, fontSize: '20px', fontFamily: 'var(--font-heading)' }}>
           <MapPin className="text-indigo-500" style={{ color: 'var(--accent-primary)' }} size={24} />
@@ -30,8 +31,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
         {/* Navigation Links (Role Dependent) */}
         {user && (
           <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-            <Link 
-              to="/" 
+            <Link
+              to="/"
               className={`btn ${isActive('/') ? 'btn-primary' : 'btn-secondary'}`}
               style={{ padding: '8px 16px', borderRadius: 'var(--radius-sm)' }}
             >
@@ -40,8 +41,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
 
             {/* Officer & Admin Portal */}
             {(user.role === 'OFFICER' || user.role === 'ADMIN') && (
-              <Link 
-                to="/portal" 
+              <Link
+                to="/portal"
                 className={`btn ${isActive('/portal') ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '8px 16px', borderRadius: 'var(--radius-sm)' }}
               >
@@ -50,10 +51,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
               </Link>
             )}
 
-            {/* Admin Analytics */}
+            {/* Officer & Admin Analytics */}
             {(user.role === 'ADMIN' || user.role === 'OFFICER') && (
-              <Link 
-                to="/analytics" 
+              <Link
+                to="/analytics"
                 className={`btn ${isActive('/analytics') ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '8px 16px', borderRadius: 'var(--radius-sm)' }}
               >
@@ -64,15 +65,15 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
           </div>
         )}
 
-        {/* User Info / Notifications / Logout */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        {/* User Info / Notifications / Login / Logout */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {user ? (
             <>
               {/* Notification Center */}
               <div style={{ position: 'relative' }}>
-                <button 
+                <button
                   onClick={() => setShowNotifications(!showNotifications)}
-                  className="btn btn-secondary" 
+                  className="btn btn-secondary"
                   style={{ padding: '10px', borderRadius: 'var(--radius-full)', position: 'relative' }}
                 >
                   <Bell size={18} />
@@ -111,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <h4 style={{ fontSize: '15px' }}>Live Notifications</h4>
                       {notifications.length > 0 && (
-                        <button 
+                        <button
                           onClick={clearNotifications}
                           style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '12px', cursor: 'pointer' }}
                         >
@@ -152,9 +153,9 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
               </div>
 
               {/* Logout Button */}
-              <button 
-                onClick={onLogout} 
-                className="btn btn-danger" 
+              <button
+                onClick={onLogout}
+                className="btn btn-danger"
                 style={{ padding: '10px', borderRadius: 'var(--radius-sm)' }}
                 title="Log Out"
               >
@@ -162,7 +163,15 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, notifications, c
               </button>
             </>
           ) : (
-            <Link to="/auth" className="btn btn-primary">Sign In / Register</Link>
+            <>
+              <button onClick={() => registerWithKeycloak()} className="btn btn-secondary">
+                Register
+              </button>
+              <button onClick={onLogin} className="btn btn-primary" style={{ gap: '6px' }}>
+                <LogIn size={16} />
+                <span>Sign In</span>
+              </button>
+            </>
           )}
         </div>
 
