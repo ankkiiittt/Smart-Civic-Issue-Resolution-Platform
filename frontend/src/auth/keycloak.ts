@@ -25,9 +25,24 @@ export function initKeycloak(): Promise<boolean> {
     });
   };
 
+  // Prevent redirecting public production visitors to localhost if VITE_KEYCLOAK_URL is unset
+  const isLocalHost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const pointsToLocalKeycloak =
+    KEYCLOAK_URL.includes('localhost') || KEYCLOAK_URL.includes('127.0.0.1');
+
+  if (!isLocalHost && pointsToLocalKeycloak) {
+    console.warn(
+      'VITE_KEYCLOAK_URL is not configured for production; skipping automatic SSO check.'
+    );
+    initPromise = Promise.resolve(false);
+    return initPromise;
+  }
+
   initPromise = keycloak
     .init({
       onLoad: 'check-sso',
+      silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
       pkceMethod: 'S256',
       checkLoginIframe: false,
     })

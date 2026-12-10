@@ -20,10 +20,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     public WebSocketConfig(
             StompJwtChannelInterceptor stompJwtChannelInterceptor,
-            @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173}") String allowedOriginsRaw) {
+            @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,https://smart-civic-issue-resolution.netlify.app}") String allowedOriginsRaw) {
         this.stompJwtChannelInterceptor = stompJwtChannelInterceptor;
         this.allowedOrigins = Arrays.stream(allowedOriginsRaw.split(","))
                 .map(String::trim)
+                .map(s -> s.replaceAll("/+$", ""))
                 .filter(s -> !s.isEmpty())
                 .toArray(String[]::new);
     }
@@ -41,7 +42,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOrigins(allowedOrigins)
+                .setAllowedOriginPatterns(allowedOrigins)
                 .withSockJS();
     }
 

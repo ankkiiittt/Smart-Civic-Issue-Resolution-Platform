@@ -28,11 +28,12 @@ public class SecurityConfig {
     public SecurityConfig(
             KeycloakJwtAuthenticationConverter keycloakJwtAuthenticationConverter,
             JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-            @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173}") String allowedOriginsRaw) {
+            @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,https://smart-civic-issue-resolution.netlify.app}") String allowedOriginsRaw) {
         this.keycloakJwtAuthenticationConverter = keycloakJwtAuthenticationConverter;
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         this.allowedOrigins = Arrays.stream(allowedOriginsRaw.split(","))
                 .map(String::trim)
+                .map(s -> s.replaceAll("/+$", ""))
                 .filter(s -> !s.isEmpty())
                 .toList();
     }
@@ -78,7 +79,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(allowedOrigins);
+        configuration.setAllowedOriginPatterns(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Cache-Control"));
         configuration.setAllowCredentials(true);
